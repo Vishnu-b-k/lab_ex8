@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Esports Tournament Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-100">
+  <header class="bg-white shadow">
+    <div class="max-w-5xl mx-auto px-4 py-6">
+      <h1 class="text-2xl md:text-3xl font-bold text-gray-900 text-center">Esports Tournament Dashboard</h1>
+      <p class="text-center text-gray-600 mt-2">Search and filter tournaments</p>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <form id="filterForm" class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <select id="game" class="border rounded px-3 py-2">
+          <option value="">All Games</option>
+          <option>Valorant</option>
+          <option>CS:GO</option>
+          <option>League of Legends</option>
+          <option>Dota 2</option>
+          <option>Overwatch</option>
+        </select>
+        <input id="name" type="text" placeholder="Name contains..." class="border rounded px-3 py-2">
+        <input id="minTeams" type="number" placeholder="Min teams" class="border rounded px-3 py-2">
+        <input id="maxTeams" type="number" placeholder="Max teams" class="border rounded px-3 py-2">
+        <button class="bg-blue-600 text-white rounded px-4 py-2">Filter</button>
+      </div>
+    </form>
+
+    <div id="status" class="text-center text-gray-600 mb-4"></div>
+
+    <div id="results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById('filterForm');
+    const resultsEl = document.getElementById('results');
+    const statusEl = document.getElementById('status');
+
+    function params(obj) {
+      const usp = new URLSearchParams();
+      Object.entries(obj).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v).trim() !== '') usp.set(k, v);
+      });
+      return usp.toString();
+    }
+
+    async function fetchTournaments(filters = {}) {
+      statusEl.textContent = 'Loading...';
+      resultsEl.innerHTML = '';
+      try {
+        const query = params(filters);
+        const res = await fetch(`/api${query ? `?${query}` : ''}`);
+        if (!res.ok) throw new Error('Failed to fetch');
+        const data = await res.json();
+        renderResults(data);
+      } catch (e) {
+        statusEl.textContent = 'Error loading data';
+        resultsEl.innerHTML = '';
+      }
+    }
+
+    function renderResults(items) {
+      if (!items.length) {
+        statusEl.textContent = 'No tournaments found';
+        resultsEl.innerHTML = '';
+        return;
+      }
+      statusEl.textContent = `Showing ${items.length} result(s)`;
+      resultsEl.innerHTML = items.map(t => `
+        <div class="bg-white rounded-lg shadow hover:shadow-md transition p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-lg">${t.name}</h3>
+            <span class="text-sm px-2 py-1 rounded bg-gray-100">${t.game}</span>
+          </div>
+          <p class="text-gray-600">Date: ${t.date}</p>
+          <p class="text-gray-600">Teams: ${t.teams}</p>
+          <p class="text-gray-600">Prize: $${t.prize}</p>
+          <a href="/api/tournaments/${t.id}" class="text-blue-600 text-sm hover:underline mt-2 inline-block">API detail</a>
+        </div>
+      `).join('');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const filters = {
+        game: document.getElementById('game').value,
+        name: document.getElementById('name').value,
+        minTeams: document.getElementById('minTeams').value,
+        maxTeams: document.getElementById('maxTeams').value
+      };
+      fetchTournaments(filters);
+    });
+
+    fetchTournaments();
+  </script>
+</body>
+</html>
